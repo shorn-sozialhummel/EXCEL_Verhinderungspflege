@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abrechnungsnachweis Verhinderungspflege</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;background:#f0f2f5;color:#1a1a1a;min-height:100vh}
+a{color:#178fd4}
+
+/* Banner */
+.banner{background:#ffe066;border-bottom:2px solid #f5c400;padding:12px 16px;font-size:14px;font-weight:600;text-align:center;position:sticky;top:0;z-index:100}
+
+/* Layout */
+.container{max-width:720px;margin:0 auto;padding:16px}
+
+/* Progress */
+.progress-wrap{display:flex;gap:4px;margin-bottom:20px;overflow-x:auto;padding-bottom:4px}
+.progress-step{flex:1;min-width:80px;padding:8px 4px;border-radius:8px;text-align:center;font-size:12px;font-weight:600;border:2px solid transparent;cursor:default;transition:all .2s}
+.progress-step.done{background:#e8f8f2;border-color:#1D9E75;color:#1D9E75}
+.progress-step.active{background:#e8f4fd;border-color:#178fd4;color:#178fd4}
+.progress-step.future{background:#f5f5f5;border-color:#d0d0d0;color:#888}
+.progress-step .step-num{display:block;font-size:16px;margin-bottom:2px}
+
+/* Cards */
+.card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:24px;margin-bottom:16px}
+.card-title{font-size:18px;font-weight:700;margin-bottom:16px;color:#1a1a1a}
+
+/* Steps */
+.step{display:none}
+.step.active{display:block}
+
+/* Form */
+.form-group{margin-bottom:20px}
+.form-group label{display:block;font-weight:600;margin-bottom:6px}
+.form-group label .req{color:#E24B4A;margin-left:2px}
+.form-group input[type=text],
+.form-group input[type=number],
+.form-group input[type=date],
+.form-group input[type=password],
+.form-group select{width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:6px;font-size:15px;font-family:inherit}
+.form-group input:focus,
+.form-group select:focus{outline:none;border-color:#178fd4;box-shadow:0 0 0 3px rgba(23,143,212,.15)}
+.form-group input:disabled,
+.form-group select:disabled{background:#f5f5f5;color:#999;cursor:not-allowed}
+.help{font-size:13px;color:#666;margin-top:5px}
+.error-msg{font-size:13px;color:#E24B4A;margin-top:5px;display:none}
+
+/* Pflegegrad tiles */
+.pg-tiles{display:flex;gap:8px;flex-wrap:wrap}
+.pg-tile{flex:1;min-width:90px;padding:12px 8px;border:2px solid #d0d0d0;border-radius:8px;text-align:center;cursor:pointer;font-weight:700;font-size:15px;transition:all .2s;user-select:none;background:#fff}
+.pg-tile:hover:not(.disabled){border-color:#178fd4;background:#e8f4fd}
+.pg-tile.selected{border-color:#178fd4;background:#178fd4;color:#fff}
+.pg-tile.disabled{background:#f5f5f5;color:#aaa;cursor:not-allowed;position:relative}
+.pg-tile .pg-hint{font-size:10px;font-weight:400;margin-top:4px;display:block}
+
+/* Person list */
+.person-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.person-row input{flex:1}
+.btn-icon{background:none;border:1px solid #ccc;border-radius:6px;padding:8px 10px;cursor:pointer;font-size:16px;transition:all .2s}
+.btn-icon:hover{background:#f0f0f0}
+.btn-icon.danger:hover{background:#fde8e8;border-color:#E24B4A}
+.btn-add{background:none;border:1px dashed #178fd4;color:#178fd4;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:14px;font-weight:600;margin-top:4px;transition:all .2s}
+.btn-add:hover{background:#e8f4fd}
+
+/* Checkbox */
+.checkbox-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.checkbox-row input[type=checkbox]{margin-top:3px;width:18px;height:18px;cursor:pointer;flex-shrink:0}
+.checkbox-row label{font-size:15px;cursor:pointer}
+
+/* Info boxes */
+.info-box{border-radius:8px;padding:12px 16px;margin:12px 0;font-size:14px}
+.info-box.yellow{background:#fffbe6;border:1px solid #f5c400;color:#5a4300}
+.info-box.green{background:#e8f8f2;border:1px solid #1D9E75;color:#0f5c40;font-size:16px}
+.info-box.red{background:#fde8e8;border:1px solid #E24B4A;color:#7a1a1a}
+.info-box.orange{background:#fff5e0;border:1px solid #FAC775;color:#633806}
+.info-box.blue{background:#e8f4fd;border:1px solid #178fd4;color:#0a3d62}
+
+/* Buttons */
+.btn{padding:11px 22px;border-radius:8px;border:none;cursor:pointer;font-size:15px;font-weight:600;font-family:inherit;transition:all .2s;display:inline-block}
+.btn-primary{background:#178fd4;color:#fff}
+.btn-primary:hover{background:#1278b5}
+.btn-primary:disabled{background:#b0d4ee;cursor:not-allowed}
+.btn-secondary{background:#fff;color:#333;border:1px solid #ccc}
+.btn-secondary:hover{background:#f5f5f5}
+.btn-danger{background:#E24B4A;color:#fff}
+.btn-danger:hover{background:#c03c3b}
+.btn-paypal{background:#0070ba;color:#fff;width:100%;font-size:16px;padding:14px}
+.btn-paypal:hover{background:#005ea6}
+.btn-success{background:#1D9E75;color:#fff}
+.btn-success:hover{background:#168060}
+.btn-success:disabled{background:#7ccbb0;cursor:not-allowed}
+
+/* Navigation */
+.nav-buttons{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid #eee}
+
+/* Radio group */
+.radio-group{display:flex;flex-direction:column;gap:10px}
+.radio-option{display:flex;align-items:flex-start;gap:10px;padding:12px;border:2px solid #d0d0d0;border-radius:8px;cursor:pointer;transition:all .2s}
+.radio-option:hover{border-color:#178fd4;background:#f8fbff}
+.radio-option.selected{border-color:#178fd4;background:#e8f4fd}
+.radio-option input[type=radio]{margin-top:3px;flex-shrink:0}
+.radio-label{font-weight:600}
+.radio-desc{font-size:13px;color:#666;margin-top:2px}
+
+/* Table */
+.table-container{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:#f0f2f5;padding:10px 8px;text-align:left;font-weight:700;border-bottom:2px solid #d0d0d0;white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #e8e8e8;vertical-align:middle}
+tr.row-error td{background:#fde8e8}
+tr.row-warning td{background:#fff5e0}
+tr.row-total td{font-weight:700;background:#f0f2f5;border-top:2px solid #d0d0d0}
+.inline-edit{background:#f8fbff;border:1px solid #178fd4;border-radius:4px;padding:2px 6px;width:70px;font-size:14px}
+.edit-form{display:none;padding:8px;background:#f8fbff;border:1px solid #178fd4;border-radius:6px;margin-top:4px;gap:8px;align-items:center;flex-wrap:wrap}
+.edit-form.open{display:flex}
+
+/* Error counter */
+.error-counter{background:#fde8e8;border:1px solid #E24B4A;color:#E24B4A;border-radius:8px;padding:10px 16px;margin-bottom:12px;font-weight:600;display:none}
+
+/* Signature */
+.signature-section{margin-top:24px;padding-top:16px;border-top:2px solid #d0d0d0}
+.signature-block{margin-bottom:20px}
+.signature-line{border-bottom:1px solid #333;margin-bottom:6px;height:40px}
+.signature-name{font-weight:600}
+.signature-text{font-size:13px;color:#666}
+
+/* Design tiles */
+.design-tiles{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.design-tile{flex:1;min-width:160px;border:2px solid #d0d0d0;border-radius:8px;padding:12px;cursor:pointer;transition:all .2s}
+.design-tile:hover{border-color:#888}
+.design-tile.selected{border-color:#178fd4;background:#e8f4fd}
+.design-tile .preview{height:60px;border-radius:6px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff}
+.design-tile .label{font-weight:600;font-size:14px;text-align:center}
+
+/* Share */
+.share-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn-share{display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600;font-family:inherit;transition:all .2s}
+.btn-fb{background:#1877f2;color:#fff}.btn-fb:hover{background:#1464d2}
+.btn-wa{background:#25d366;color:#fff}.btn-wa:hover{background:#1da851}
+.btn-email{background:#555;color:#fff}.btn-email:hover{background:#333}
+.btn-copy{background:#f0f0f0;color:#333;border:1px solid #ccc}.btn-copy:hover{background:#e0e0e0}
+
+/* Divider */
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:#888;font-size:13px}
+.divider::before,.divider::after{content:'';flex:1;border-top:1px solid #d0d0d0}
+
+/* Badge */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-success{background:#e8f8f2;color:#1D9E75;border:1px solid #1D9E75}
+.badge-test{background:#fff5e0;color:#633806;border:1px solid #FAC775}
+
+/* Grid */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.grid-2{grid-template-columns:1fr}}
+
+/* Horiz scroll hint */
+.scroll-hint{font-size:12px;color:#888;margin-bottom:4px}
+
+/* Row actions */
+.btn-edit{background:none;border:none;cursor:pointer;font-size:16px;padding:4px 6px;border-radius:4px;transition:background .15s}
+.btn-edit:hover{background:#e8f4fd}
+
+/* Hospital rows */
+.hosp-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.hosp-row input[type=date]{flex:1;min-width:130px}
+
+/* PayPal area */
+.paypal-logo{font-size:22px;font-weight:900;color:#003087;letter-spacing:-1px;margin-bottom:4px}
+.paypal-logo span{color:#009cde}
+
+/* Höchstbetrag display */
+.hb-formula{font-size:13px;color:#555;margin-top:6px}
+.hb-amount{font-size:28px;font-weight:900;color:#1D9E75}
+</style>
+</head>
+<body>
+
+<div class="banner">⚠️ Testversion – Daten werden nicht gespeichert. PHP-Funktionen (Passwort, Konfiguration) sind deaktiviert.</div>
+
+<div class="container">
+  <!-- Progress Bar -->
+  <div class="progress-wrap" id="progressBar"></div>
+
+  <!-- STEP 1 -->
+  <div class="step active" id="step1">
+    <div class="card">
+      <div class="card-title">Schritt 1 – Personen &amp; Zeitraum</div>
+
+      <div class="form-group">
+        <label>Name der pflegebedürftigen Person<span class="req">*</span></label>
+        <input type="text" id="pflegePersonName" placeholder="Vor- und Nachname">
+        <div class="error-msg" id="err-pflegeName">Bitte geben Sie den Namen ein.</div>
+      </div>
+
+      <div class="form-group">
+        <label>Versichertennummer <span style="font-weight:400">(optional)</span></label>
+        <input type="text" id="versNr" placeholder="z. B. A123456789">
+        <div class="help">Steht auf der Krankenkassenkarte.</div>
+      </div>
+
+      <div class="form-group">
+        <label>Pflegegrad<span class="req">*</span></label>
+        <div class="pg-tiles" id="pgTiles">
+          <div class="pg-tile disabled" data-pg="1" onclick="selectPG(1)">
+            PG 1<span class="pg-hint">Kein Anspruch auf Verhinderungspflege</span>
+          </div>
+          <div class="pg-tile" data-pg="2" onclick="selectPG(2)">PG 2</div>
+          <div class="pg-tile" data-pg="3" onclick="selectPG(3)">PG 3</div>
+          <div class="pg-tile" data-pg="4" onclick="selectPG(4)">PG 4</div>
+          <div class="pg-tile" data-pg="5" onclick="selectPG(5)">PG 5</div>
+        </div>
+        <div class="error-msg" id="err-pg">Bitte wählen Sie einen Pflegegrad (PG 2–5).</div>
+        <div class="info-box red" id="pg1-warn" style="display:none;margin-top:8px">
+          Bei Pflegegrad 1 besteht kein Anspruch auf Verhinderungspflege. Bitte wählen Sie PG 2–5.
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Name der verhinderten Pflegeperson <span style="font-weight:400">(optional)</span></label>
+        <input type="text" id="verhindertName" placeholder="z. B. Anna Mustermann">
+      </div>
+
+      <div class="form-group">
+        <label>Ersatzpflegeperson(en)<span class="req">*</span></label>
+        <div id="ersatzList"></div>
+        <button class="btn-add" onclick="addErsatz()">+ Weitere Person hinzufügen</button>
+        <div class="help">Bei mehreren Personen erscheint in der Liste eine „Wer war da?"-Spalte.</div>
+        <div class="error-msg" id="err-ersatz">Bitte geben Sie mindestens eine Ersatzpflegeperson an.</div>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="bereitsErhalten" onchange="toggleBereitsErhalten()">
+        <label for="bereitsErhalten">Die Ersatzpflegeperson(en) haben das Geld bereits erhalten</label>
+      </div>
+      <div class="info-box yellow" id="unterschriftHinweis" style="display:none">
+        Ein Unterschriftsfeld wird unter die Liste gesetzt.
+      </div>
+
+      <div class="form-group">
+        <label>Abrechnungsjahr<span class="req">*</span></label>
+        <select id="abrJahr" onchange="onJahrChange()">
+          <option value="">– Bitte wählen –</option>
+        </select>
+        <div class="error-msg" id="err-jahr">Bitte wählen Sie ein Abrechnungsjahr.</div>
+      </div>
+      <div class="info-box blue" id="jahrInfo" style="display:none"></div>
+
+      <div class="checkbox-row" style="margin-top:12px">
+        <input type="checkbox" id="pgLaenger" onchange="togglePgLaenger()">
+        <label for="pgLaenger">Pflegegrad besteht schon länger als das Abrechnungsjahr</label>
+      </div>
+
+      <div class="grid-2" id="pgSeitFelder">
+        <div class="form-group">
+          <label>Pflegegrad besteht seit – Jahr<span class="req">*</span></label>
+          <select id="pgSeitJahr"></select>
+        </div>
+        <div class="form-group">
+          <label>Monat<span class="req">*</span></label>
+          <select id="pgSeitMonat">
+            <option value="">– Monat –</option>
+            <option value="1">Januar</option>
+            <option value="2">Februar</option>
+            <option value="3">März</option>
+            <option value="4">April</option>
+            <option value="5">Mai</option>
+            <option value="6">Juni</option>
+            <option value="7">Juli</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">Oktober</option>
+            <option value="11">November</option>
+            <option value="12">Dezember</option>
+          </select>
+        </div>
+      </div>
+      <div class="info-box yellow" style="margin-top:-8px;margin-bottom:12px">
+        <strong>Hinweis zur Vorpflegezeit:</strong> Bis Juni 2025 galt eine 6-Monate-Regelung. Ab Juli 2025 entfällt diese.
+      </div>
+
+      <div class="form-group">
+        <label>Stundenlohn (€/h)<span class="req">*</span></label>
+        <input type="number" id="stundenlohn" step="0.01" min="0.01" placeholder="12.82">
+        <div class="help">Dies ist eine Aufwandsentschädigung, kein Lohn im rechtlichen Sinne. Orientierung: Mindestlohn 12,82 €/h. Der Gesamtbetrag kann den Höchstbetrag übersteigen – die Pflegekasse erstattet jedoch maximal bis zum Höchstbetrag.</div>
+        <div class="error-msg" id="err-lohn">Bitte geben Sie einen gültigen Stundenlohn an.</div>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <div></div>
+      <button class="btn btn-primary" onclick="goStep(2)">Weiter →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step" id="step2">
+    <div class="card">
+      <div class="card-title">Schritt 2 – Krankenhaus / Reha</div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="krankenhausJa" onchange="toggleKrankenhaus()">
+        <label for="krankenhausJa">Die pflegebedürftige Person war im Abrechnungszeitraum im Krankenhaus oder in einer Reha-Einrichtung</label>
+      </div>
+
+      <div id="krankenhausFelder" style="display:none">
+        <div class="info-box yellow">
+          In diesen Zeiträumen werden keine Einträge in die Liste gesetzt. Der Höchstbetrag bleibt trotzdem voll erhalten. Wenn Sie später manuell ein Datum in diesem Zeitraum eingeben, erhalten Sie eine Warnung.
+        </div>
+        <div id="hospList" style="margin-top:12px"></div>
+        <button class="btn-add" onclick="addHospRow()">+ Weiteren Zeitraum hinzufügen</button>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goStep(1)">← Zurück</button>
+      <button class="btn btn-primary" onclick="goStep(3)">Weiter →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step" id="step3">
+    <div class="card">
+      <div class="card-title">Schritt 3 – Höchstbetrag &amp; Abrechnung</div>
+
+      <div id="hbBox" class="info-box green">
+        <div class="hb-amount" id="hbBetrag">–</div>
+        <div class="hb-formula" id="hbFormel"></div>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="radio-group" id="abrModeGroup">
+          <div class="radio-option selected" id="radio-max" onclick="selectAbrMode('max')">
+            <input type="radio" name="abrMode" value="max" checked>
+            <div>
+              <div class="radio-label">Höchstbetrag vollständig ausschöpfen (<span id="radioMaxBetrag">–</span> €)</div>
+              <div class="radio-desc">Die Liste wird so generiert, dass täglich maximal 7,9 Stunden eingetragen werden. Hinweis: Das Pflegegeld bleibt bei stundenweiser Pflege erhalten.</div>
+            </div>
+          </div>
+          <div class="radio-option" id="radio-custom" onclick="selectAbrMode('custom')">
+            <input type="radio" name="abrMode" value="custom">
+            <div>
+              <div class="radio-label">Eigenen Betrag angeben</div>
+              <div class="radio-desc">Sie geben an, wie viel abgerechnet werden soll.</div>
+            </div>
+          </div>
+        </div>
+        <div id="customBetragWrap" style="display:none;margin-top:12px">
+          <div class="form-group" style="margin-bottom:8px">
+            <label>Eigener Abrechnungsbetrag (€)</label>
+            <input type="number" id="customBetrag" step="0.01" min="0.01" placeholder="z. B. 1500.00" onchange="checkCustomBetrag()">
+          </div>
+          <div class="info-box orange" id="customWarnBox" style="display:none">
+            Der eigene Betrag übersteigt den Höchstbetrag. Die Pflegekasse erstattet maximal bis zum Höchstbetrag.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goStep(2)">← Zurück</button>
+      <button class="btn btn-primary" onclick="goStep(4)">Weiter →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step" id="step4">
+    <div class="card">
+      <div class="card-title">Schritt 4 – Zahlung</div>
+
+      <div style="text-align:center;padding:8px 0 16px">
+        <div class="paypal-logo">Pay<span>Pal</span></div>
+        <div style="font-size:22px;font-weight:700;margin:8px 0">25,49 €</div>
+        <div style="font-size:13px;color:#666;margin-bottom:16px">Einmaliger Beitrag für die Nutzung</div>
+        <button class="btn btn-paypal" onclick="openPayPal()">Jetzt mit PayPal zahlen</button>
+        <div style="margin-top:12px">
+          <button class="btn btn-success" onclick="goStep(5)" style="width:100%">Zahlung abgeschlossen – Liste erstellen →</button>
+        </div>
+      </div>
+
+      <div class="divider">Interner Zugang (Testmodus)</div>
+
+      <div class="form-group">
+        <label>Passwort</label>
+        <input type="password" id="bypassPw" placeholder="Passwort eingeben" oninput="checkBypass()">
+        <div class="help" style="color:#888">Im Testmodus wird kein echtes Passwort geprüft.</div>
+      </div>
+      <div id="bypassResult" style="display:none">
+        <span class="badge badge-test">✓ Entsperrt (Test)</span>
+        <div style="margin-top:10px">
+          <button class="btn btn-primary" onclick="goStep(5)">Liste direkt erstellen</button>
+        </div>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goStep(3)">← Zurück</button>
+      <div></div>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="step" id="step5">
+    <div class="card">
+      <div class="card-title">Schritt 5 – Liste prüfen &amp; anpassen</div>
+
+      <div class="error-counter" id="errorCounter"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+        <button class="btn btn-secondary" style="font-size:13px;padding:8px 14px" onclick="addTableRow()">+ Zeile hinzufügen</button>
+        <button class="btn btn-primary" style="font-size:13px;padding:8px 14px" onclick="regenerateList()">↻ Neu generieren</button>
+      </div>
+
+      <div class="scroll-hint">← Tabelle scrollbar →</div>
+      <div class="table-container">
+        <table id="listenTabelle">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+          <tfoot id="tableFoot"></tfoot>
+        </table>
+      </div>
+
+      <div id="signatureArea" style="display:none"></div>
+
+      <div style="margin-top:20px">
+        <div class="card-title" style="font-size:15px;margin-bottom:10px">PDF-Design wählen</div>
+        <div class="design-tiles" id="designTiles">
+          <div class="design-tile selected" data-design="bw" onclick="selectDesign('bw')">
+            <div class="preview" style="background:#333">Schwarz-Weiß</div>
+            <div class="label">Schwarz-Weiß</div>
+          </div>
+          <div class="design-tile" data-design="red" onclick="selectDesign('red')">
+            <div class="preview" style="background:linear-gradient(135deg,#FF6B6B,#FF8E53)">Warmrot</div>
+            <div class="label">Warmrot</div>
+          </div>
+          <div class="design-tile" data-design="purple" onclick="selectDesign('purple')">
+            <div class="preview" style="background:linear-gradient(135deg,#6C63FF,#48CAE4)">Lila-Türkis</div>
+            <div class="label">Lila-Türkis</div>
+          </div>
+        </div>
+        <button class="btn btn-success" id="exportBtn" onclick="exportPDF()">PDF exportieren</button>
+        <div class="info-box blue" id="exportHint" style="display:none;margin-top:8px">
+          Sie können das Design ändern und ein neues PDF erstellen.
+        </div>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goStep(4)">← Zurück</button>
+      <button class="btn btn-primary" onclick="goStep(6)" id="weiterBtn6">Weiter →</button>
+    </div>
+  </div>
+
+  <!-- STEP 6 -->
+  <div class="step" id="step6">
+    <div class="card">
+      <div class="info-box green" style="font-size:16px;text-align:center;padding:20px">
+        ✅ Ihre Liste wurde erfolgreich als PDF erstellt!
+      </div>
+      <div class="card-title" style="margin-top:20px">Teilen</div>
+      <p style="margin-bottom:4px">Kennen Sie jemanden, dem dieses Tool helfen könnte?</p>
+      <div class="share-buttons">
+        <button class="btn-share btn-fb" onclick="shareFb()">📘 Facebook</button>
+        <button class="btn-share btn-wa" onclick="shareWa()">💬 WhatsApp</button>
+        <button class="btn-share btn-email" onclick="shareEmail()">✉️ E-Mail</button>
+        <button class="btn-share btn-copy" id="copyBtn" onclick="copyLink()">🔗 Link kopieren</button>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="goStep(5)">← Zurück</button>
+      <div></div>
+    </div>
+  </div>
+</div><!-- end container -->
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────
+const CONFIG = {
+  hoechstbetrag: 3539.00,
+  mindestlohn: 12.82,
+  paypal_link: 'https://paypal.me/stegemannhorn/25.49EUR',
+};
+
+// ─── STATE ───────────────────────────────────────────────────────
+const state = {
+  currentStep: 1,
+  selectedPG: null,
+  ersatzPersonen: [],
+  hospZeitraeume: [],
+  abrJahr: null,
+  pgLaenger: false,
+  pgSeitJahr: null,
+  pgSeitMonat: null,
+  bereitsErhalten: false,
+  stundenlohn: 0,
+  abrMode: 'max',
+  customBetrag: 0,
+  maßgeblichHB: 0,
+  tableRows: [],
+  selectedDesign: 'bw',
+  pdfExported: false,
+};
+
+const STEP_LABELS = [
+  'Personen & Zeitraum',
+  'Krankenhaus / Reha',
+  'Höchstbetrag',
+  'Zahlung',
+  'Liste prüfen',
+  'Teilen',
+];
+
+const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+const heute = new Date();
+const aktuellesJahr = heute.getFullYear();
+const vorjahr = aktuellesJahr - 1;
+
+// ─── INIT ────────────────────────────────────────────────────────
+function init() {
+  // Fill year dropdown
+  const jahrSel = document.getElementById('abrJahr');
+  [aktuellesJahr, vorjahr].forEach(y => {
+    const o = document.createElement('option');
+    o.value = y; o.textContent = y;
+    jahrSel.appendChild(o);
+  });
+
+  // Fill pgSeitJahr
+  const pgSJahr = document.getElementById('pgSeitJahr');
+  pgSJahr.innerHTML = '<option value="">– Jahr –</option>';
+  for (let y = aktuellesJahr; y >= aktuellesJahr - 10; y--) {
+    const o = document.createElement('option');
+    o.value = y; o.textContent = y;
+    pgSJahr.appendChild(o);
+  }
+
+  // Add first Ersatzperson
+  addErsatz();
+
+  // Add first hospital row placeholder (hidden)
+  renderProgress();
+}
+
+// ─── PROGRESS ────────────────────────────────────────────────────
+function renderProgress() {
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  for (let i = 1; i <= 6; i++) {
+    const div = document.createElement('div');
+    div.className = 'progress-step ' + (i < state.currentStep ? 'done' : i === state.currentStep ? 'active' : 'future');
+    div.innerHTML = `<span class="step-num">${i < state.currentStep ? '✓' : i}</span>${STEP_LABELS[i-1]}`;
+    bar.appendChild(div);
+  }
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────
+function goStep(n) {
+  if (n > state.currentStep && !validateStep(state.currentStep)) return;
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  state.currentStep = n;
+  renderProgress();
+  if (n === 3) computeHB();
+  if (n === 5) {
+    generateList();
+    renderTable();
+    renderSignature();
+  }
+  window.scrollTo(0, 0);
+}
+
+// ─── VALIDATION ──────────────────────────────────────────────────
+function show(id, show) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = show ? '' : 'none';
+}
+
+function validateStep(n) {
+  if (n === 1) return validateStep1();
+  if (n === 2) return validateStep2();
+  if (n === 3) return validateStep3();
+  if (n === 4) return true; // payment done by button click
+  return true;
+}
+
+function validateStep1() {
+  let ok = true;
+
+  const name = document.getElementById('pflegePersonName').value.trim();
+  show('err-pflegeName', !name);
+  if (!name) ok = false;
+
+  if (!state.selectedPG || state.selectedPG === 1) {
+    show('err-pg', true);
+    ok = false;
+  } else {
+    show('err-pg', false);
+  }
+
+  // Ersatz
+  const vals = state.ersatzPersonen.map((_, i) => {
+    const inp = document.getElementById('ersatz-' + i);
+    return inp ? inp.value.trim() : '';
+  });
+  const hasErsatz = vals.some(v => v.length > 0);
+  show('err-ersatz', !hasErsatz);
+  if (!hasErsatz) ok = false;
+
+  const jahr = document.getElementById('abrJahr').value;
+  show('err-jahr', !jahr);
+  if (!jahr) ok = false;
+  else state.abrJahr = parseInt(jahr);
+
+  const lohn = parseFloat(document.getElementById('stundenlohn').value);
+  show('err-lohn', isNaN(lohn) || lohn <= 0);
+  if (isNaN(lohn) || lohn <= 0) ok = false;
+  else state.stundenlohn = lohn;
+
+  if (!state.pgLaenger) {
+    const pgJ = document.getElementById('pgSeitJahr').value;
+    const pgM = document.getElementById('pgSeitMonat').value;
+    if (!pgJ || !pgM) {
+      ok = false;
+      // Highlight fields
+      document.getElementById('pgSeitJahr').style.borderColor = (!pgJ ? '#E24B4A' : '');
+      document.getElementById('pgSeitMonat').style.borderColor = (!pgM ? '#E24B4A' : '');
+    } else {
+      document.getElementById('pgSeitJahr').style.borderColor = '';
+      document.getElementById('pgSeitMonat').style.borderColor = '';
+      state.pgSeitJahr = parseInt(pgJ);
+      state.pgSeitMonat = parseInt(pgM);
+    }
+  }
+
+  return ok;
+}
+
+function validateStep2() { return true; }
+function validateStep3() { return true; }
+
+// ─── PG SELECTION ────────────────────────────────────────────────
+function selectPG(pg) {
+  if (pg === 1) {
+    show('pg1-warn', true);
+    return;
+  }
+  show('pg1-warn', false);
+  state.selectedPG = pg;
+  document.querySelectorAll('.pg-tile').forEach(t => {
+    const tpg = parseInt(t.dataset.pg);
+    t.classList.toggle('selected', tpg === pg);
+  });
+  show('err-pg', false);
+}
+
+// ─── ERSATZ PERSONEN ─────────────────────────────────────────────
+function addErsatz() {
+  const idx = state.ersatzPersonen.length;
+  state.ersatzPersonen.push('');
+  renderErsatzList();
+}
+
+function removeErsatz(idx) {
+  if (state.ersatzPersonen.length <= 1) return;
+  state.ersatzPersonen.splice(idx, 1);
+  renderErsatzList();
+}
+
+function renderErsatzList() {
+  const container = document.getElementById('ersatzList');
+  container.innerHTML = '';
+  state.ersatzPersonen.forEach((_, i) => {
+    const row = document.createElement('div');
+    row.className = 'person-row';
+    row.innerHTML = `
+      <input type="text" id="ersatz-${i}" placeholder="Name der Ersatzpflegeperson" value="${escHtml(state.ersatzPersonen[i])}"
+        oninput="state.ersatzPersonen[${i}]=this.value">
+      ${state.ersatzPersonen.length > 1 ? `<button class="btn-icon danger" onclick="removeErsatz(${i})" title="Entfernen">🗑</button>` : ''}
+    `;
+    container.appendChild(row);
+  });
+}
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── CHECKBOX TOGGLES ─────────────────────────────────────────────
+function toggleBereitsErhalten() {
+  state.bereitsErhalten = document.getElementById('bereitsErhalten').checked;
+  show('unterschriftHinweis', state.bereitsErhalten);
+}
+
+function togglePgLaenger() {
+  state.pgLaenger = document.getElementById('pgLaenger').checked;
+  const pgJ = document.getElementById('pgSeitJahr');
+  const pgM = document.getElementById('pgSeitMonat');
+  pgJ.disabled = state.pgLaenger;
+  pgM.disabled = state.pgLaenger;
+  document.getElementById('pgSeitFelder').style.opacity = state.pgLaenger ? '.4' : '1';
+}
+
+function toggleKrankenhaus() {
+  const ja = document.getElementById('krankenhausJa').checked;
+  show('krankenhausFelder', ja);
+  if (ja && document.getElementById('hospList').children.length === 0) {
+    addHospRow();
+  }
+}
+
+// ─── HOSPITAL ROWS ───────────────────────────────────────────────
+function addHospRow() {
+  const idx = state.hospZeitraeume.length;
+  state.hospZeitraeume.push({ von: '', bis: '' });
+  const list = document.getElementById('hospList');
+  const row = document.createElement('div');
+  row.className = 'hosp-row';
+  row.id = 'hosp-row-' + idx;
+  row.innerHTML = `
+    <label style="font-size:13px;font-weight:600;white-space:nowrap">Von:</label>
+    <input type="date" oninput="state.hospZeitraeume[${idx}].von=this.value">
+    <label style="font-size:13px;font-weight:600;white-space:nowrap">Bis:</label>
+    <input type="date" oninput="state.hospZeitraeume[${idx}].bis=this.value">
+    <button class="btn-icon danger" onclick="removeHospRow(${idx})" title="Entfernen">🗑</button>
+  `;
+  list.appendChild(row);
+}
+
+function removeHospRow(idx) {
+  state.hospZeitraeume.splice(idx, 1);
+  renderHospList();
+}
+
+function renderHospList() {
+  const list = document.getElementById('hospList');
+  list.innerHTML = '';
+  state.hospZeitraeume = state.hospZeitraeume.filter((_, i) => true);
+  state.hospZeitraeume.forEach((_, i) => {
+    const row = document.createElement('div');
+    row.className = 'hosp-row';
+    row.innerHTML = `
+      <label style="font-size:13px;font-weight:600;white-space:nowrap">Von:</label>
+      <input type="date" value="${escHtml(state.hospZeitraeume[i].von)}" oninput="state.hospZeitraeume[${i}].von=this.value">
+      <label style="font-size:13px;font-weight:600;white-space:nowrap">Bis:</label>
+      <input type="date" value="${escHtml(state.hospZeitraeume[i].bis)}" oninput="state.hospZeitraeume[${i}].bis=this.value">
+      <button class="btn-icon danger" onclick="removeHospRow(${i})" title="Entfernen">🗑</button>
+    `;
+    list.appendChild(row);
+  });
+}
+
+// ─── JAHR CHANGE ─────────────────────────────────────────────────
+function onJahrChange() {
+  const val = document.getElementById('abrJahr').value;
+  if (!val) { show('jahrInfo', false); return; }
+  state.abrJahr = parseInt(val);
+  const laufend = state.abrJahr === aktuellesJahr;
+  const infoBox = document.getElementById('jahrInfo');
+  if (laufend) {
+    const frist = `31.12.${aktuellesJahr + 1}`;
+    infoBox.innerHTML = `<strong>Laufendes Jahr ${aktuellesJahr}</strong><br>
+      Aktuelles Datum: ${formatDate(heute)}<br>
+      Es darf nur bis heute (${formatDate(heute)}) abgerechnet werden.<br>
+      Antragsfrist: ${frist}`;
+    show('jahrInfo', true);
+  } else {
+    const frist = `31.12.${state.abrJahr + 1}`;
+    infoBox.innerHTML = `<strong>Abgeschlossenes Jahr ${state.abrJahr}</strong><br>Antragsfrist: ${frist}`;
+    show('jahrInfo', true);
+  }
+}
+
+// ─── HÖCHSTBETRAG ────────────────────────────────────────────────
+function computeHB() {
+  // Collect fresh values
+  state.abrJahr = parseInt(document.getElementById('abrJahr').value) || aktuellesJahr;
+  state.stundenlohn = parseFloat(document.getElementById('stundenlohn').value) || CONFIG.mindestlohn;
+  state.pgLaenger = document.getElementById('pgLaenger').checked;
+  state.pgSeitJahr = parseInt(document.getElementById('pgSeitJahr').value) || null;
+  state.pgSeitMonat = parseInt(document.getElementById('pgSeitMonat').value) || null;
+
+  const laufend = state.abrJahr === aktuellesJahr;
+  const aktMonat = heute.getMonth() + 1; // 1-12
+
+  let hb, formel;
+
+  if (state.pgLaenger) {
+    if (laufend) {
+      hb = round2(CONFIG.hoechstbetrag / 12 * aktMonat);
+      formel = `${formatEuro(CONFIG.hoechstbetrag)} ÷ 12 × ${aktMonat} (aktueller Monat) = ${formatEuro(hb)}`;
+    } else {
+      hb = CONFIG.hoechstbetrag;
+      formel = `Voller Höchstbetrag (Pflegegrad besteht das gesamte Jahr ${state.abrJahr})`;
+    }
+  } else {
+    // Pflegegrad unterjährig
+    const startMonat = state.pgSeitMonat || 1;
+    const startJahr = state.pgSeitJahr || state.abrJahr;
+
+    if (startJahr > state.abrJahr) {
+      // PG erst nach Abrechnungsjahr – kein Anspruch
+      hb = 0;
+      formel = 'Pflegegrad besteht erst ab ' + startJahr + ' – kein Anspruch für ' + state.abrJahr;
+    } else if (startJahr < state.abrJahr) {
+      // PG seit vor dem Abrechnungsjahr
+      if (laufend) {
+        hb = round2(CONFIG.hoechstbetrag / 12 * aktMonat);
+        formel = `${formatEuro(CONFIG.hoechstbetrag)} ÷ 12 × ${aktMonat} (aktueller Monat) = ${formatEuro(hb)}`;
+      } else {
+        hb = CONFIG.hoechstbetrag;
+        formel = `Voller Höchstbetrag (Pflegegrad bestand bereits vor ${state.abrJahr})`;
+      }
+    } else {
+      // startJahr === abrJahr – anteilig ab Startmonat
+      const endMonat = laufend ? aktMonat : 12;
+      const monate = endMonat - startMonat + 1;
+      hb = round2(CONFIG.hoechstbetrag / 12 * monate);
+      formel = `${formatEuro(CONFIG.hoechstbetrag)} ÷ 12 × ${monate} Monate (${MONATE[startMonat-1]}–${MONATE[endMonat-1]}) = ${formatEuro(hb)}`;
+    }
+  }
+
+  state.maßgeblichHB = hb;
+  document.getElementById('hbBetrag').textContent = formatEuro(hb) + ' €';
+  document.getElementById('hbFormel').textContent = formel;
+  document.getElementById('radioMaxBetrag').textContent = formatEuro(hb);
+  updateRadioMax();
+}
+
+function selectAbrMode(mode) {
+  state.abrMode = mode;
+  document.getElementById('radio-max').classList.toggle('selected', mode === 'max');
+  document.getElementById('radio-custom').classList.toggle('selected', mode === 'custom');
+  document.querySelector('#radio-max input').checked = mode === 'max';
+  document.querySelector('#radio-custom input').checked = mode === 'custom';
+  show('customBetragWrap', mode === 'custom');
+}
+
+function updateRadioMax() {
+  document.getElementById('radioMaxBetrag').textContent = formatEuro(state.maßgeblichHB);
+}
+
+function checkCustomBetrag() {
+  const val = parseFloat(document.getElementById('customBetrag').value) || 0;
+  state.customBetrag = val;
+  show('customWarnBox', val > state.maßgeblichHB);
+}
+
+function getTargetBetrag() {
+  if (state.abrMode === 'max') return state.maßgeblichHB;
+  const v = parseFloat(document.getElementById('customBetrag').value) || 0;
+  return v > 0 ? v : state.maßgeblichHB;
+}
+
+// ─── LIST GENERATION ─────────────────────────────────────────────
+function generateList() {
+  state.tableRows = [];
+  const target = getTargetBetrag();
+  if (target <= 0) return;
+
+  const lohn = state.stundenlohn;
+  const jahr = state.abrJahr;
+  const laufend = jahr === aktuellesJahr;
+
+  // Determine valid date range
+  const startDate = getStartDate();
+  const endDate = laufend ? new Date(heute.getFullYear(), heute.getMonth(), heute.getDate()) : new Date(jahr, 11, 31);
+
+  // Collect all valid dates
+  const validDates = [];
+  let cur = new Date(startDate);
+  while (cur <= endDate) {
+    if (!isHospDate(cur)) {
+      validDates.push(new Date(cur));
+    }
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  if (validDates.length === 0) return;
+
+  // Shuffle with weekday preference: weekdays get weight 3, weekends weight 1
+  const weightedDates = [];
+  validDates.forEach(d => {
+    const dow = d.getDay();
+    const weight = (dow === 0 || dow === 6) ? 1 : 3;
+    for (let w = 0; w < weight; w++) weightedDates.push(d);
+  });
+
+  // Pick unique dates randomly
+  const shuffled = shuffleArray([...new Set(weightedDates.map(d => d.getTime()))]).map(t => new Date(t));
+
+  const hoursOptions = [2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5];
+  const ersatzNamen = getErsatzNamen();
+  const mehrere = ersatzNamen.length > 1;
+
+  let cumTotal = 0;
+
+  for (let i = 0; i < shuffled.length; i++) {
+    const remaining = target - cumTotal;
+    if (remaining <= 0) break;
+
+    const minCost = 2.0 * lohn;
+    if (remaining < minCost * 0.5) break; // too small for any entry
+
+    // Pick random hours
+    let h;
+    const affordable = hoursOptions.filter(ho => ho * lohn <= remaining);
+    if (affordable.length === 0) {
+      // Use exact remaining
+      h = round2(remaining / lohn);
+      if (h > 7.9) h = 7.9;
+      if (h < 0.5) break;
+    } else {
+      h = affordable[Math.floor(Math.random() * affordable.length)];
+    }
+
+    const cost = round2(h * lohn);
+    if (cumTotal + cost > target + 0.005) {
+      // Try exact
+      h = round2((target - cumTotal) / lohn);
+      if (h > 7.9) h = 7.9;
+      if (h < 0.5) break;
+    }
+
+    const actualCost = round2(h * lohn);
+    cumTotal = round2(cumTotal + actualCost);
+
+    const row = {
+      datum: new Date(shuffled[i]),
+      stunden: h,
+      betrag: actualCost,
+      wer: mehrere ? ersatzNamen[i % ersatzNamen.length] : '',
+    };
+    state.tableRows.push(row);
+
+    if (cumTotal >= target - 0.005) break;
+  }
+
+  // Sort by date
+  state.tableRows.sort((a, b) => a.datum - b.datum);
+
+  // Final adjustment: if total slightly over/under, fix last row
+  const finalTotal = round2(state.tableRows.reduce((s, r) => s + r.betrag, 0));
+  if (Math.abs(finalTotal - target) > 0.005 && state.tableRows.length > 0) {
+    const last = state.tableRows[state.tableRows.length - 1];
+    const diff = target - (finalTotal - last.betrag);
+    last.stunden = round2(diff / lohn);
+    if (last.stunden > 7.9) last.stunden = 7.9;
+    if (last.stunden < 0.5) {
+      state.tableRows.pop();
+    } else {
+      last.betrag = round2(last.stunden * lohn);
+    }
+  }
+
+  // Even distribution for mehrere
+  if (mehrere) {
+    const n = ersatzNamen.length;
+    state.tableRows.forEach((r, i) => { r.wer = ersatzNamen[i % n]; });
+  }
+}
+
+function getStartDate() {
+  const jahr = state.abrJahr;
+  if (!state.pgLaenger && state.pgSeitJahr === jahr && state.pgSeitMonat) {
+    return new Date(jahr, state.pgSeitMonat - 1, 1);
+  }
+  return new Date(jahr, 0, 1);
+}
+
+function isHospDate(d) {
+  if (!document.getElementById('krankenhausJa').checked) return false;
+  for (const h of state.hospZeitraeume) {
+    if (!h.von || !h.bis) continue;
+    const von = new Date(h.von);
+    const bis = new Date(h.bis);
+    if (d >= von && d <= bis) return true;
+  }
+  return false;
+}
+
+function getErsatzNamen() {
+  return state.ersatzPersonen
+    .map((_, i) => { const inp = document.getElementById('ersatz-' + i); return inp ? inp.value.trim() : ''; })
+    .filter(n => n.length > 0);
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ─── TABLE RENDERING ─────────────────────────────────────────────
+function renderTable() {
+  const mehrere = getErsatzNamen().length > 1;
+  const head = document.getElementById('tableHead');
+  const body = document.getElementById('tableBody');
+  const foot = document.getElementById('tableFoot');
+
+  head.innerHTML = '<tr>' +
+    '<th>Nr.</th>' +
+    '<th>Datum</th>' +
+    '<th>Stunden</th>' +
+    '<th>Betrag (€)</th>' +
+    (mehrere ? '<th>Wer war da?</th>' : '') +
+    '<th>Bearbeiten</th>' +
+    '</tr>';
+
+  body.innerHTML = '';
+  state.tableRows.forEach((row, i) => {
+    const [tr, editRow] = buildTableRow(row, i, mehrere);
+    body.appendChild(tr);
+    body.appendChild(editRow);
+  });
+
+  renderTableFoot(foot, mehrere);
+  validateTable();
+}
+
+function buildTableRow(row, idx, mehrere) {
+  const tr = document.createElement('tr');
+  tr.id = 'tr-' + idx;
+
+  const errors = getRowErrors(row, idx);
+  if (errors.includes('error')) tr.classList.add('row-error');
+  else if (errors.includes('warning')) tr.classList.add('row-warning');
+
+  const ersatzNamen = getErsatzNamen();
+
+  let werCell = '';
+  if (mehrere) {
+    const opts = ersatzNamen.map(n => `<option value="${escHtml(n)}" ${n===row.wer?'selected':''}>${escHtml(n)}</option>`).join('');
+    werCell = `<td><select style="font-size:13px;padding:4px 6px;border:1px solid #ccc;border-radius:4px" onchange="state.tableRows[${idx}].wer=this.value">${opts}</select></td>`;
+  }
+
+  tr.innerHTML = `
+    <td>${idx + 1}</td>
+    <td>${formatDate(row.datum)}</td>
+    <td>${row.stunden.toFixed(1)}</td>
+    <td>${formatEuro(row.betrag)}</td>
+    ${werCell}
+    <td><button class="btn-edit" onclick="toggleEditRow(${idx})" title="Bearbeiten">✏️</button></td>
+  `;
+
+  // Inline edit form
+  const editRow = document.createElement('tr');
+  editRow.id = 'edit-' + idx;
+  const editCols = mehrere ? 6 : 5;
+  editRow.innerHTML = `<td colspan="${editCols}">
+    <div class="edit-form" id="editForm-${idx}">
+      <div>
+        <label style="font-size:12px;font-weight:600">Datum</label><br>
+        <input type="date" class="inline-edit" style="width:140px" value="${toDateInput(row.datum)}"
+          onchange="updateRowDatum(${idx},this.value)">
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:600">Stunden</label><br>
+        <input type="number" class="inline-edit" step="0.1" min="0.1" max="7.9" value="${row.stunden}"
+          onchange="updateRowStunden(${idx},this.value)">
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:600">Betrag (€)</label><br>
+        <span id="editBetrag-${idx}" style="font-size:14px;font-weight:700">${formatEuro(row.betrag)}</span>
+      </div>
+      <div>
+        <button class="btn btn-secondary" style="font-size:12px;padding:6px 12px" onclick="toggleEditRow(${idx})">Fertig</button>
+        <button class="btn btn-danger" style="font-size:12px;padding:6px 12px;margin-left:4px" onclick="deleteRow(${idx})">Löschen</button>
+      </div>
+    </div>
+    <div id="rowErrors-${idx}" style="font-size:12px;color:#E24B4A;padding:4px 8px"></div>
+  </td>`;
+
+  return [tr, editRow];
+}
+
+function toggleEditRow(idx) {
+  const form = document.getElementById('editForm-' + idx);
+  if (!form) return;
+  const isOpen = form.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.edit-form.open').forEach(f => f.classList.remove('open'));
+  if (!isOpen) form.classList.add('open');
+}
+
+function updateRowDatum(idx, val) {
+  if (!val) return;
+  state.tableRows[idx].datum = new Date(val + 'T00:00:00');
+  validateTable();
+  updateRowDisplay(idx);
+}
+
+function updateRowStunden(idx, val) {
+  const h = parseFloat(val);
+  if (isNaN(h)) return;
+  state.tableRows[idx].stunden = h;
+  state.tableRows[idx].betrag = round2(h * state.stundenlohn);
+  document.getElementById('editBetrag-' + idx).textContent = formatEuro(state.tableRows[idx].betrag);
+  validateTable();
+  updateRowDisplay(idx);
+}
+
+function updateRowDisplay(idx) {
+  const row = state.tableRows[idx];
+  const mehrere = getErsatzNamen().length > 1;
+  const tr = document.getElementById('tr-' + idx);
+  if (!tr) return;
+  const errors = getRowErrors(row, idx);
+  tr.className = errors.includes('error') ? 'row-error' : errors.includes('warning') ? 'row-warning' : '';
+  const cells = tr.querySelectorAll('td');
+  cells[0].textContent = idx + 1;
+  cells[1].textContent = formatDate(row.datum);
+  cells[2].textContent = row.stunden.toFixed(1);
+  cells[3].textContent = formatEuro(row.betrag);
+  renderTableFoot(document.getElementById('tableFoot'), mehrere);
+}
+
+function deleteRow(idx) {
+  state.tableRows.splice(idx, 1);
+  renderTable();
+}
+
+function addTableRow() {
+  const jahr = state.abrJahr || aktuellesJahr;
+  const newDatum = new Date(jahr, 0, 15);
+  const ersatzNamen = getErsatzNamen();
+  state.tableRows.push({
+    datum: newDatum,
+    stunden: 4.0,
+    betrag: round2(4.0 * state.stundenlohn),
+    wer: ersatzNamen[0] || '',
+  });
+  renderTable();
+  // Open the new row for editing
+  const newIdx = state.tableRows.length - 1;
+  setTimeout(() => {
+    const form = document.getElementById('editForm-' + newIdx);
+    if (form) form.classList.add('open');
+    document.getElementById('tr-' + newIdx).scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 50);
+}
+
+function regenerateList() {
+  generateList();
+  renderTable();
+  renderSignature();
+}
+
+function renderTableFoot(foot, mehrere) {
+  const totalH = round2(state.tableRows.reduce((s, r) => s + r.stunden, 0));
+  const totalB = round2(state.tableRows.reduce((s, r) => s + r.betrag, 0));
+  // cols without mehrere: Nr|Datum|Stunden|Betrag|Bearbeiten = 5; with mehrere: +Wer = 6
+  const leadingCols = mehrere ? 3 : 2;
+  foot.innerHTML = `<tr class="row-total">
+    <td colspan="${leadingCols}" style="text-align:right;font-weight:700">Gesamt:</td>
+    <td style="font-weight:700">${totalH.toFixed(1)}</td>
+    <td style="font-weight:700">${formatEuro(totalB)} €</td>
+    <td></td>
+  </tr>`;
+}
+
+// ─── TABLE VALIDATION ─────────────────────────────────────────────
+function getRowErrors(row, idx) {
+  const results = [];
+  const d = row.datum;
+  const h = row.stunden;
+  const laufend = state.abrJahr === aktuellesJahr;
+
+  if (h > 7.9) results.push('error');
+  if (isHospDate(d)) results.push('warning');
+  if (laufend && d > heute) results.push('error');
+  return results;
+}
+
+function getRowErrorMessages(row) {
+  const msgs = [];
+  if (row.stunden > 7.9) msgs.push('Über 7,9 h – Pflegegeld wird gekürzt!');
+  if (isHospDate(row.datum)) msgs.push('Datum liegt im Krankenhaus-Zeitraum!');
+  if (state.abrJahr === aktuellesJahr && row.datum > heute) msgs.push('Datum liegt in der Zukunft!');
+  return msgs;
+}
+
+function validateTable() {
+  let errorCount = 0;
+  let warnCount = 0;
+  state.tableRows.forEach((row, i) => {
+    const msgs = getRowErrorMessages(row);
+    const errEl = document.getElementById('rowErrors-' + i);
+    if (errEl) errEl.textContent = msgs.join(' | ');
+    const hasError = row.stunden > 7.9 || (state.abrJahr === aktuellesJahr && row.datum > heute);
+    const hasWarn = isHospDate(row.datum);
+    if (hasError) errorCount++;
+    else if (hasWarn) warnCount++;
+  });
+
+  const counter = document.getElementById('errorCounter');
+  const exportBtn = document.getElementById('exportBtn');
+  if (errorCount > 0) {
+    counter.textContent = `⚠️ ${errorCount} Fehler in der Liste – bitte korrigieren vor dem Export.`;
+    counter.style.display = '';
+    if (exportBtn) exportBtn.disabled = true;
+  } else {
+    counter.style.display = 'none';
+    if (exportBtn) exportBtn.disabled = false;
+  }
+}
+
+// ─── SIGNATURE ───────────────────────────────────────────────────
+function renderSignature() {
+  const area = document.getElementById('signatureArea');
+  if (!state.bereitsErhalten) { area.style.display = 'none'; return; }
+  area.style.display = '';
+  const namen = getErsatzNamen();
+  if (namen.length === 0) { area.style.display = 'none'; return; }
+  area.innerHTML = '<div class="signature-section"><strong>Unterschriften</strong>' +
+    namen.map(n => `
+      <div class="signature-block" style="margin-top:16px">
+        <div class="signature-line"></div>
+        <div class="signature-name">${escHtml(n)}</div>
+        <div class="signature-text">Betrag dankend erhalten</div>
+      </div>
+    `).join('') + '</div>';
+}
+
+// ─── PDF EXPORT ───────────────────────────────────────────────────
+function selectDesign(d) {
+  state.selectedDesign = d;
+  document.querySelectorAll('.design-tile').forEach(t => {
+    t.classList.toggle('selected', t.dataset.design === d);
+  });
+}
+
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const design = state.selectedDesign;
+  const mehrere = getErsatzNamen().length > 1;
+  const lw = 210; // page width
+  const margin = 14;
+  const contentW = lw - 2 * margin;
+
+  // Colors
+  let headerFill, headerText, headRowFill, headRowText, totalFill, totalText, accentColor;
+  if (design === 'bw') {
+    headerFill = null; headerText = [0,0,0];
+    headRowFill = [220,220,220]; headRowText = [0,0,0];
+    totalFill = [200,200,200]; totalText = [0,0,0];
+    accentColor = [0,0,0];
+  } else if (design === 'red') {
+    headerFill = [255,107,107]; headerText = [255,255,255];
+    headRowFill = [255,240,237]; headRowText = [153,60,29];
+    totalFill = [255,107,107]; totalText = [255,255,255];
+    accentColor = [255,107,107];
+  } else {
+    headerFill = [108,99,255]; headerText = [255,255,255];
+    headRowFill = [238,237,254]; headRowText = [60,52,137];
+    totalFill = [108,99,255]; totalText = [255,255,255];
+    accentColor = [108,99,255];
+  }
+
+  let y = margin;
+
+  // Header block
+  if (headerFill) {
+    doc.setFillColor(...headerFill);
+    doc.rect(0, 0, lw, 30, 'F');
+    doc.setTextColor(...headerText);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Abrechnungsnachweis Verhinderungspflege', lw/2, 14, { align: 'center' });
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Abrechnungsjahr: ${state.abrJahr}`, lw/2, 22, { align: 'center' });
+    y = 36;
+  } else {
+    doc.setTextColor(0,0,0);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Abrechnungsnachweis Verhinderungspflege', margin, y);
+    doc.setDrawColor(0,0,0);
+    doc.setLineWidth(0.5);
+    doc.line(margin, y+2, margin + contentW, y+2);
+    y += 10;
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Abrechnungsjahr: ${state.abrJahr}`, margin, y);
+    y += 7;
+  }
+
+  // Meta info
+  doc.setTextColor(0,0,0);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+
+  const pflegeName = document.getElementById('pflegePersonName').value.trim();
+  const versNr = document.getElementById('versNr').value.trim();
+  const verhindert = document.getElementById('verhindertName').value.trim();
+  const ersatzNamen = getErsatzNamen();
+
+  const metaLines = [
+    ['Pflegebedürftige Person:', pflegeName],
+    ['Pflegegrad:', 'PG ' + state.selectedPG],
+  ];
+  if (versNr) metaLines.push(['Versichertennummer:', versNr]);
+  if (verhindert) metaLines.push(['Verhinderte Pflegeperson:', verhindert]);
+  metaLines.push(['Ersatzpflegeperson(en):', ersatzNamen.join(', ')]);
+  metaLines.push(['Stundenlohn:', formatEuro(state.stundenlohn) + ' €/h']);
+
+  metaLines.forEach(([label, val]) => {
+    doc.setFont('helvetica', 'bold');
+    doc.text(label, margin, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(val, margin + 55, y);
+    y += 6;
+  });
+
+  y += 4;
+
+  // Table columns
+  const cols = [
+    { header: 'Nr.', dataKey: 'nr', width: 10 },
+    { header: 'Datum', dataKey: 'datum', width: 30 },
+    { header: 'Stunden', dataKey: 'stunden', width: 22 },
+    { header: 'Betrag (€)', dataKey: 'betrag', width: 30 },
+  ];
+  if (mehrere) cols.push({ header: 'Wer war da?', dataKey: 'wer', width: contentW - 92 });
+
+  const body = state.tableRows.map((r, i) => ({
+    nr: i + 1,
+    datum: formatDate(r.datum),
+    stunden: r.stunden.toFixed(1),
+    betrag: formatEuro(r.betrag),
+    wer: r.wer,
+  }));
+
+  // Total row
+  const totalH = round2(state.tableRows.reduce((s, r) => s + r.stunden, 0));
+  const totalB = round2(state.tableRows.reduce((s, r) => s + r.betrag, 0));
+
+  // Build autoTable
+  const colWidths = {};
+  cols.forEach(c => { colWidths[c.dataKey] = c.width; });
+
+  doc.autoTable({
+    startY: y,
+    head: [cols.map(c => c.header)],
+    body: body.map(r => cols.map(c => r[c.dataKey] || '')),
+    foot: [['', 'Gesamt:', totalH.toFixed(1), formatEuro(totalB) + (mehrere ? '' : ''), ...(mehrere ? [''] : [])]],
+    theme: 'plain',
+    styles: { font: 'helvetica', fontSize: 10, cellPadding: 3 },
+    columnStyles: cols.reduce((acc, c, i) => { acc[i] = { cellWidth: c.width }; return acc; }, {}),
+    headStyles: headerFill ? {
+      fillColor: headRowFill, textColor: headRowText, fontStyle: 'bold',
+    } : {
+      fillColor: headRowFill, textColor: headRowText, fontStyle: 'bold',
+      lineWidth: { bottom: 0.5 }, lineColor: [0,0,0],
+    },
+    footStyles: headerFill ? {
+      fillColor: totalFill, textColor: totalText, fontStyle: 'bold',
+    } : {
+      fillColor: [220,220,220], textColor: [0,0,0], fontStyle: 'bold',
+    },
+    alternateRowStyles: { fillColor: [250,250,250] },
+    margin: { left: margin, right: margin },
+    tableWidth: contentW,
+  });
+
+  y = doc.lastAutoTable.finalY + 8;
+
+  // Signatures
+  if (state.bereitsErhalten && ersatzNamen.length > 0) {
+    const pageH = 297;
+    const remaining = pageH - y - 20;
+    const neededPerSig = 20;
+    if (remaining < neededPerSig) { doc.addPage(); y = margin; }
+
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Unterschriften', margin, y);
+    y += 8;
+
+    ersatzNamen.forEach(name => {
+      if (y > 270) { doc.addPage(); y = margin; }
+      doc.setDrawColor(0,0,0);
+      doc.setLineWidth(0.3);
+      doc.line(margin, y + 12, margin + 80, y + 12);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text(name, margin, y + 17);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text('Betrag dankend erhalten', margin, y + 22);
+      y += 30;
+    });
+  }
+
+  // Footer
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let p = 1; p <= pageCount; p++) {
+    doc.setPage(p);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(150,150,150);
+    doc.text(
+      'Erstellt mit Abrechnungsnachweis Verhinderungspflege – Stegemann Horn Stiftung',
+      lw / 2, 290, { align: 'center' }
+    );
+  }
+
+  const name = document.getElementById('pflegePersonName').value.trim().replace(/\s+/g,'_') || 'Person';
+  doc.save(`Abrechnungsnachweis_${name}_${state.abrJahr}.pdf`);
+
+  show('exportHint', true);
+  state.pdfExported = true;
+}
+
+// ─── PAYPAL ──────────────────────────────────────────────────────
+function openPayPal() {
+  window.open(CONFIG.paypal_link, '_blank', 'noopener');
+}
+
+// ─── BYPASS ──────────────────────────────────────────────────────
+function checkBypass() {
+  const val = document.getElementById('bypassPw').value;
+  show('bypassResult', val.length >= 3);
+}
+
+// ─── SHARE ───────────────────────────────────────────────────────
+function getShareUrl() { return window.location.href; }
+function getShareText() { return 'Abrechnungsnachweis Verhinderungspflege – kostenloses Tool der Stegemann Horn Stiftung'; }
+
+function shareFb() {
+  window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(getShareUrl()), '_blank', 'noopener');
+}
+function shareWa() {
+  window.open('https://wa.me/?text=' + encodeURIComponent(getShareText() + ' ' + getShareUrl()), '_blank', 'noopener');
+}
+function shareEmail() {
+  window.location.href = 'mailto:?subject=' + encodeURIComponent(getShareText()) + '&body=' + encodeURIComponent(getShareUrl());
+}
+function copyLink() {
+  navigator.clipboard.writeText(getShareUrl()).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Kopiert!';
+    setTimeout(() => { btn.textContent = '🔗 Link kopieren'; }, 2000);
+  });
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+function round2(x) { return Math.round(x * 100) / 100; }
+
+function formatEuro(x) {
+  return round2(x).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}.${mm}.${yyyy}`;
+}
+
+function toDateInput(d) {
+  if (!d) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+// ─── BOOT ────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
